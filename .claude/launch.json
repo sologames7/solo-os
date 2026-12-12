@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "n8n",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["n8n/demarrer.sh"],
+      "port": 3122,
+      "autoPort": false
+    }
+  ]
+}

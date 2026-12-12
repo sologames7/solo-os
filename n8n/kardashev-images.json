@@ -1,0 +1,114 @@
+{
+  "name": "Kardashev : dix images",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1f0c2d4-0001-4a10-9c01-000000000001",
+      "name": "Lancer à la main",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Une ligne par image. Change un texte ici, relance, et seule l'image change.\nconst style = \"Illustration cinématographique, format paysage, lumière réaliste, grain léger. Héros original : silhouette athlétique en armure articulée bleu nuit et cuivre, sans logo ni emblème, visage masqué par une visière lisse, quatre bras mécaniques fins repliés dans le dos. Aucun texte, aucun personnage existant.\";\nconst scenes = [\n  {\n    \"fichier\": \"01-feu\",\n    \"titre\": \"Type 0, le feu\",\n    \"scene\": \"Le héros sans armure, en simple veste, accroupi devant un feu de camp sur une falaise, une ville éteinte au loin sous les étoiles.\"\n  },\n  {\n    \"fichier\": \"02-atelier\",\n    \"titre\": \"Type 0,5, l'atelier\",\n    \"scene\": \"Dans un garage encombré, il soude la première pièce de son armure ; étincelles, plans crayonnés au mur, aube à la fenêtre.\"\n  },\n  {\n    \"fichier\": \"03-ville\",\n    \"titre\": \"Type 0,7, la ville\",\n    \"scene\": \"Debout sur un toit au lever du jour, armure à moitié assemblée, il regarde une ville alimentée par des éoliennes et des panneaux solaires.\"\n  },\n  {\n    \"fichier\": \"04-planete\",\n    \"titre\": \"Type I, la planète\",\n    \"scene\": \"Vue depuis l'orbite basse : la Terre entière ceinturée d'un anneau lumineux d'énergie, le héros flotte au premier plan, bras mécaniques déployés pour réparer un satellite.\"\n  },\n  {\n    \"fichier\": \"05-lune\",\n    \"titre\": \"Type I,5, la Lune\",\n    \"scene\": \"Il marche sur la Lune vers une base en construction, la Terre bleue derrière lui, traces de pas nettes dans la poussière.\"\n  },\n  {\n    \"fichier\": \"06-etoile\",\n    \"titre\": \"Type II, l'étoile\",\n    \"scene\": \"Une sphère de Dyson en chantier autour du Soleil, faite de milliers de miroirs hexagonaux ; le héros, minuscule, pose le dernier panneau.\"\n  },\n  {\n    \"fichier\": \"07-voyage\",\n    \"titre\": \"Type II,5, le voyage\",\n    \"scene\": \"À la proue d'un vaisseau à voile solaire immense, il fixe un champ d'étoiles ; la lumière de la voile éclaire son armure par-derrière.\"\n  },\n  {\n    \"fichier\": \"08-galaxie\",\n    \"titre\": \"Type III, la galaxie\",\n    \"scene\": \"Une galaxie spirale dont les bras sont reliés par des filaments de lumière comme un circuit ; le héros la contemple depuis une passerelle de verre.\"\n  },\n  {\n    \"fichier\": \"09-porte\",\n    \"titre\": \"Au-delà, la porte\",\n    \"scene\": \"Une porte simple, ouverte, posée dans le vide intersidéral ; de l'autre côté, un ciel d'une autre couleur. Le héros hésite sur le seuil, main tendue.\"\n  },\n  {\n    \"fichier\": \"10-retour\",\n    \"titre\": \"Le retour\",\n    \"scene\": \"Il a retiré son casque (visage dans l'ombre) et s'assoit près d'un feu de camp sur une falaise, l'armure posée à côté, la galaxie entière au-dessus de lui.\"\n  }\n];\nreturn scenes.map(s => ({ json: { ...s, prompt: style + ' ' + s.scene } }));\n"
+      },
+      "id": "a1f0c2d4-0002-4a10-9c01-000000000002",
+      "name": "Les dix scènes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "generate",
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-image-1"
+        },
+        "prompt": "={{ $json.prompt }}",
+        "options": {
+          "quality": "high",
+          "size": "1536x1024"
+        }
+      },
+      "id": "a1f0c2d4-0003-4a10-9c01-000000000003",
+      "name": "Peindre avec GPT",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        440,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=images/kardashev/{{ $('Les dix scènes').item.json.fichier }}.png",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "a1f0c2d4-0004-4a10-9c01-000000000004",
+      "name": "Ranger dans images",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Lancer à la main": {
+      "main": [
+        [
+          {
+            "node": "Les dix scènes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Les dix scènes": {
+      "main": [
+        [
+          {
+            "node": "Peindre avec GPT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Peindre avec GPT": {
+      "main": [
+        [
+          {
+            "node": "Ranger dans images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

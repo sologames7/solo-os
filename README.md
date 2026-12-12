@@ -21,6 +21,8 @@ Accumuler du bitcoin. L'interface affiche un équivalent bitcoin à partir du co
 - `finder.sh` passe le Finder en colonnes et replie les tags.
 - `tri.py` prépare des albums. Jev (TypeSafe) est le modèle probabiliste visé. Sans clé, le tri reste local et n'envoie aucune image.
 - `couches.jpg` est le schéma des six couches.
+- `n8n/demarrer.sh` lance n8n en local sur le port 3122. Les workflows n'écrivent que dans `images/`, qui n'est pas publié.
+- `n8n/kardashev-images.json` est le workflow des dix images de l'échelle de Kardashev. La clé OpenAI se pose dans n8n, jamais dans le dépôt.
 
 ## Confidentialité
 
