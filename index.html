@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solo</title>
+<style>
+  :root {
+    --ink: #1d1d1f;
+    --muted: #6e6e73;
+    --line: #d2d2d7;
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --blue: #0071e3;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 48px 24px 80px; }
+  h1 { font-size: 48px; letter-spacing: -0.03em; font-weight: 600; margin: 0 0 8px; }
+  .compass { font-size: 21px; color: var(--muted); margin: 0 0 28px; }
+  .btc { background: var(--ink); color: white; border-radius: 20px; padding: 28px; }
+  .btc p { margin: 0; }
+  .btc .price { font-size: 40px; letter-spacing: -0.03em; margin-top: 8px; }
+  .btc .sub { color: #a1a1a6; margin-top: 8px; }
+  label { display: block; margin-top: 20px; color: #d2d2d7; font-size: 14px; }
+  input { margin-top: 8px; width: 100%; border: 0; border-radius: 12px; padding: 14px 16px; font-size: 18px; }
+  .equiv { margin-top: 12px; font-size: 22px; }
+  section { margin-top: 28px; }
+  h2 { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  ul, ol { list-style: none; padding: 0; margin: 12px 0 0; }
+  li { background: var(--card); border-radius: 14px; padding: 14px 16px; margin-top: 8px; display: flex; justify-content: space-between; gap: 12px; }
+  .check { display: flex; gap: 12px; align-items: center; }
+  input[type="checkbox"] { width: auto; }
+  .layers li span:last-child { color: var(--muted); }
+  #pop { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  #pop figure { margin: 0; max-width: 420px; width: 100%; }
+  #pop img { width: 100%; height: auto; border-radius: 20px; display: block; }
+  #pop button { margin-top: 12px; width: 100%; border: 0; background: white; border-radius: 12px; padding: 12px; font-size: 16px; }
+  #voix { position: fixed; left: 24px; bottom: 24px; background: white; border-radius: 999px; padding: 10px 16px; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="pop" role="dialog" aria-label="Architecture">
+  <figure>
+    <img src="couches.jpg" alt="Six couches : Souleman, Cursor, les moteurs, le second cerveau, le Finder, l'open source">
+    <button type="button" id="fermer">Vu</button>
+  </figure>
+</div>
+<main>
+  <h1>Solo</h1>
+  <p class="compass">Boussole : accumuler du bitcoin. Rien ne s'affiche en solde bancaire.</p>
+  <div class="btc">
+    <p>Équivalent bitcoin</p>
+    <p class="price" id="prix">…</p>
+    <p class="sub" id="maj">Cours public, pas un compte.</p>
+    <label>Montant en euros
+      <input id="euros" inputmode="decimal" placeholder="0" autocomplete="off">
+    </label>
+    <p class="equiv" id="equiv">0 bitcoin</p>
+  </div>
+  <section>
+    <h2>Couches</h2>
+    <ol class="layers">
+      <li><span>Souleman</span><span>sommet</span></li>
+      <li><span>Cursor</span><span>interface</span></li>
+      <li><span>ChatGPT, Claude, Gemini</span><span>moteurs</span></li>
+      <li><span>Arborescence</span><span>second cerveau</span></li>
+      <li><span>Finder</span><span>vie privée</span></li>
+      <li><span>Open source</span><span>le monde</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Téléphones</h2>
+    <ul>
+      <li><span>iPhone</span><span>téléphone de base</span></li>
+      <li><span>Honor</span><span>checklist du jour</span></li>
+    </ul>
+  </section>
+  <section>
+    <h2>Checklist Honor</h2>
+    <ul id="liste"></ul>
+  </section>
+</main>
+<div id="voix">Écoute…</div>
+<script>
+const ITEMS = ["Regarder l'équivalent bitcoin", "Une image du raisonnement", "Favoris du jour seulement", "iPhone reste le téléphone de base"];
+const liste = document.getElementById("liste");
+const cle = "solo-check-" + new Date().toISOString().slice(0, 10);
+const etat = JSON.parse(localStorage.getItem(cle) || "{}");
+ITEMS.forEach((nom, i) => {
+  const li = document.createElement("li");
+  li.className = "check";
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = !!etat[i];
+  box.addEventListener("change", () => { etat[i] = box.checked; localStorage.setItem(cle, JSON.stringify(etat)); });
+  const span = document.createElement("span");
+  span.textContent = nom;
+  li.append(box, span);
+  liste.append(li);
+});
+let eur = 0;
+async function cours() {
+  const r = await fetch("https://api.coinbase.com/v2/prices/BTC-EUR/spot");
+  const j = await r.json();
+  eur = Number(j.data.amount);
+  document.getElementById("prix").textContent = "1 bitcoin = " + eur.toLocaleString("fr-FR", {maximumFractionDigits: 0}) + " €";
+  convertir();
+}
+function convertir() {
+  const n = Number(String(document.getElementById("euros").value).replace(",", ".")) || 0;
+  const btc = eur ? n / eur : 0;
+  document.getElementById("equiv").textContent = btc.toLocaleString("fr-FR", {maximumFractionDigits: 8}) + " bitcoin";
+}
+document.getElementById("euros").addEventListener("input", convertir);
+cours().catch(() => { document.getElementById("prix").textContent = "Cours indisponible"; });
+document.getElementById("fermer").addEventListener("click", () => document.getElementById("pop").remove());
+const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const voix = document.getElementById("voix");
+if (Rec) {
+  const rec = new Rec();
+  rec.lang = "fr-FR";
+  rec.continuous = true;
+  rec.onresult = (e) => {
+    const dit = e.results[e.results.length - 1][0].transcript.toLowerCase();
+    voix.textContent = dit;
+    if (dit.includes("vu") || dit.includes("ferme")) document.getElementById("pop")?.remove();
+    if (dit.includes("bitcoin")) document.querySelector(".btc").scrollIntoView({behavior: "smooth"});
+  };
+  rec.onerror = () => { voix.textContent = "Micro non ouvert par le navigateur"; };
+  rec.onend = () => { try { rec.start(); } catch (e) {} };
+  try { rec.start(); } catch (e) { voix.textContent = "Micro en attente d'un geste du navigateur"; }
+} else {
+  voix.textContent = "Reconnaissance vocale absente de ce navigateur";
+}
+</script>
+</body>
+</html>
