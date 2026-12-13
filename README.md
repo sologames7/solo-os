@@ -42,3 +42,22 @@ Script local `tri-cerveau.sh` : classe un fichier vers privé ou public, avec un
 ## Confidentialité
 
 Photos, documents sensibles, chemins personnels et identifiants restent sur la machine. Ils ne sont pas dans ce dépôt.
+
+## Raycast → Rust
+
+Carte Free + Pro : `outils/raycast-carte.md`.
+
+Crate `rust/solo-launch` (v0) :
+
+```bash
+cd rust/solo-launch
+cargo run -- list
+cargo run -- open Cursor
+cargo run -- search carte
+cargo run -- clip
+cargo run -- clips
+cargo run -- doctor
+```
+
+Clipboard illimité local = avantage Pro, sans cloud. IA = Cursor. Pas de keylogger.
+

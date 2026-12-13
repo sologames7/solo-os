@@ -5,3 +5,8 @@ favoris.local
 *.HEIC
 prive/
 images/
+bin/
+**/target/
+jeu-long/
+frise.mw
+sauve.sh
