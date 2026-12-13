@@ -5,12 +5,12 @@ mod volume;
 use std::process::exit;
 use std::time::{Duration, Instant};
 
-use solo_ptt::engine::{Action, Engine, KeyKind};
+use solo_ptt::engine::{Action, Engine, KeyKind, MicMode};
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use serde::Deserialize;
 use tap::{install_tap, probe, stop_main_loop, App, APP};
-use volume::{get_input_volume, set_input_volume, VolumeGuard};
+use volume::{get_input_volume, load_mode, save_mode, set_input_volume, VolumeGuard};
 
 #[derive(Deserialize, Default)]
 struct FileCfg {
@@ -25,6 +25,7 @@ struct Cfg {
     hold_ms: u64,
     beep: bool,
     talk_volume: Option<u8>,
+    mode: MicMode,
 }
 
 fn load_cfg(args: &[String]) -> Cfg {
@@ -40,6 +41,7 @@ fn load_cfg(args: &[String]) -> Cfg {
         .unwrap_or(KeyKind::LeftControl);
     let mut hold_ms = file.hold_ms.unwrap_or(150);
     let mut beep_on = file.beep.unwrap_or(true);
+    let mut mode = load_mode();
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -57,6 +59,8 @@ fn load_cfg(args: &[String]) -> Cfg {
             }
             "--fn" => key = KeyKind::Fn,
             "--no-beep" => beep_on = false,
+            "--private" | "--prive" => mode = MicMode::Private,
+            "--public" => mode = MicMode::Public,
             _ => {}
         }
         i += 1;
@@ -66,6 +70,7 @@ fn load_cfg(args: &[String]) -> Cfg {
         hold_ms,
         beep: beep_on,
         talk_volume: file.talk_volume,
+        mode,
     }
 }
 
@@ -76,7 +81,9 @@ fn usage() {
          solo-ptt                 Control gauche maintenu\n\
          solo-ptt --fn            fn/globe (touche tout en bas à gauche du MBP)\n\
          solo-ptt --hold-ms 150\n\
+         solo-ptt --public | --private\n\
          solo-ptt test\n\
+         Raccourci mode : Cmd+Shift+M (laisse Control gauche au PTT)\n\
          \n\
          Config : ~/Solo/os/solo-ptt.toml  (key = \"left_control\" | \"fn\")\n\
          MacBook Pro M2 : fn/globe en bas à gauche, Control juste à droite."
@@ -206,18 +213,24 @@ fn run_test_hold() -> i32 {
 
 fn run_app(cfg: Cfg) -> Result<(), String> {
     let mtm = MainThreadMarker::new().ok_or("thread principal requis")?;
-    let guard = VolumeGuard::acquire(cfg.talk_volume)?;
+    let mut guard = VolumeGuard::acquire(cfg.talk_volume)?;
+    save_mode(cfg.mode);
+    if cfg.mode == MicMode::Private {
+        let _ = guard.talk();
+    }
     println!(
-        "solo-ptt · {} maintenu · délai {} ms · volume d'origine {} · En pause",
+        "solo-ptt · {} · {} · délai {} ms · volume d'origine {}",
+        cfg.mode.label(),
         cfg.key.label(),
         cfg.hold_ms,
         guard.original()
     );
 
     indicator::install(mtm);
+    indicator::show_state(cfg.mode, cfg.mode == MicMode::Private);
 
     *APP.lock().unwrap() = Some(App {
-        engine: Engine::new(cfg.hold_ms),
+        engine: Engine::with_mode(cfg.hold_ms, cfg.mode),
         key: cfg.key,
         guard,
         beep: cfg.beep,

@@ -1,6 +1,11 @@
 # solo-ptt
 
-Talkie-walkie local : micro coupé au repos, ouvert seulement tant que **Control gauche** est maintenu.
+Deux modes :
+
+- **Public** (défaut, plus sûr) : micro coupé, **Control gauche** maintenu (≥ 150 ms) pour parler.
+- **Privé** : micro toujours ouvert.
+
+Basculer : menu barre de menus, ou **⌘⇧M** (ne prend pas Control). Dernier mode : `~/Solo/os/runtime/solo-ptt.mode`.
 
 Sur MacBook Pro M2, la touche tout en bas à gauche est **fn/globe**. Control est **juste à droite**.
 

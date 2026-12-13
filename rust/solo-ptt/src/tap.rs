@@ -4,9 +4,11 @@ use std::ffi::c_void;
 use std::sync::Mutex;
 use std::time::Instant;
 
-use solo_ptt::engine::{Action, Engine, KeyKind};
+use solo_ptt::engine::{Action, Engine, KeyKind, MicMode};
 use crate::indicator;
-use crate::volume::{beep, VolumeGuard};
+use crate::volume::{beep, beep_mode, save_mode, VolumeGuard};
+
+const KEY_M: u16 = 46;
 
 const K_CG_SESSION_EVENT_TAP: u32 = 1;
 const K_CG_HEAD_INSERT_EVENT_TAP: u32 = 0;
@@ -143,22 +145,59 @@ fn apply_locked(app: &mut App, action: Action) {
     match action {
         Action::Talk => {
             let _ = app.guard.talk();
-            if app.beep {
+            if app.beep && app.engine.mode() == MicMode::Public {
                 beep(true);
             }
-            indicator::show_talking(true);
-            eprintln!("En écoute");
+            indicator::show_state(app.engine.mode(), app.engine.talking());
+            eprintln!("{} · En écoute", app.engine.mode().label());
         }
         Action::Mute => {
             let _ = app.guard.mute();
-            if app.beep {
+            if app.beep && app.engine.mode() == MicMode::Public {
                 beep(false);
             }
-            indicator::show_talking(false);
-            eprintln!("En pause");
+            indicator::show_state(app.engine.mode(), app.engine.talking());
+            eprintln!("{} · En pause", app.engine.mode().label());
         }
         Action::None => {}
     }
+}
+
+fn apply_mode_change(app: &mut App, action: Action) {
+    if action == Action::None {
+        return;
+    }
+    save_mode(app.engine.mode());
+    if app.beep {
+        beep_mode(app.engine.mode());
+    }
+    apply_locked(app, action);
+}
+
+pub fn request_toggle() {
+    let mut slot = APP.lock().unwrap();
+    let Some(app) = slot.as_mut() else {
+        return;
+    };
+    let action = app.engine.toggle_mode();
+    apply_mode_change(app, action);
+}
+
+pub fn request_set_mode(mode: MicMode) {
+    let mut slot = APP.lock().unwrap();
+    let Some(app) = slot.as_mut() else {
+        return;
+    };
+    let action = app.engine.set_mode(mode);
+    apply_mode_change(app, action);
+}
+
+fn is_mode_hotkey(keycode: u16, flags: u64) -> bool {
+    let cmd = flags & FLAG_COMMAND != 0;
+    let shift = flags & FLAG_SHIFT != 0;
+    let ctrl = flags & FLAG_CONTROL != 0;
+    let opt = flags & FLAG_OPTION != 0;
+    keycode == KEY_M && cmd && shift && !ctrl && !opt
 }
 
 extern "C" fn on_event(
@@ -177,6 +216,11 @@ extern "C" fn on_event(
         return event;
     };
     let action = match etype {
+        K_CG_EVENT_KEY_DOWN if is_mode_hotkey(keycode, flags) => {
+            let a = app.engine.toggle_mode();
+            apply_mode_change(app, a);
+            return event;
+        }
         K_CG_EVENT_FLAGS_CHANGED => match ptt_edge(app.key, keycode, flags) {
             Some(true) if extra_mods(app.key, flags) => {
                 app.engine.on_ptt_down(Instant::now());

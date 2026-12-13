@@ -1,5 +1,6 @@
 # Copier vers ~/Solo/os/solo-ptt.toml
 # MacBook Pro M2 : fn/globe tout en bas à gauche, Control juste à droite.
+# Dernier mode Privé/Public : ~/Solo/os/runtime/solo-ptt.mode (défaut public).
 key = "left_control"
 hold_ms = 150
 beep = true

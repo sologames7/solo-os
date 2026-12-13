@@ -19,6 +19,7 @@ objc2-app-kit = { version = "0.3", features = [
     "NSStatusBarButton",
     "NSControl",
     "NSView",
+    "NSEvent",
 ] }
 objc2-foundation = { version = "0.3", features = ["NSString"] }
 serde = { version = "1", features = ["derive"] }

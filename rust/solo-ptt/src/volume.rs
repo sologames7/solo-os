@@ -8,8 +8,40 @@ pub fn home() -> PathBuf {
         .expect("HOME manquant")
 }
 
+use solo_ptt::engine::MicMode;
+
 pub fn restore_path() -> PathBuf {
     home().join("Solo/os/runtime/solo-ptt.volume")
+}
+
+pub fn mode_path() -> PathBuf {
+    home().join("Solo/os/runtime/solo-ptt.mode")
+}
+
+pub fn load_mode() -> MicMode {
+    fs::read_to_string(mode_path())
+        .map(|s| MicMode::parse(&s))
+        .unwrap_or(MicMode::Public)
+}
+
+pub fn save_mode(mode: MicMode) {
+    let p = mode_path();
+    if let Some(d) = p.parent() {
+        let _ = fs::create_dir_all(d);
+    }
+    let _ = fs::write(p, format!("{}\n", mode.as_str()));
+}
+
+pub fn beep_mode(mode: MicMode) {
+    let sound = match mode {
+        MicMode::Private => "/System/Library/Sounds/Glass.aiff",
+        MicMode::Public => "/System/Library/Sounds/Submarine.aiff",
+    };
+    let _ = Command::new("/usr/bin/afplay")
+        .arg("-v")
+        .arg("0.4")
+        .arg(sound)
+        .spawn();
 }
 
 pub fn get_input_volume() -> Result<u8, String> {
