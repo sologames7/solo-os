@@ -11,7 +11,10 @@ cargo run -- search tiktok
 cargo run -- clip
 cargo run -- clips
 cargo run -- doctor
+cargo run -- ptt
 ```
+
+Binaire après `cargo build --release` : `rust/solo-launch/target/release/solo-launch`, copié vers `~/Solo/os/bin/` (hors git). `doctor` affiche le chemin trouvé.
 
 | Cmd | Avantage Raycast gardé |
 |---|---|

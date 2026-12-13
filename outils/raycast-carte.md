@@ -13,7 +13,8 @@ IA = déjà Cursor. Store d'extensions = skills Rust, pas un clone.
 | Clipboard History | Historique copier-coller (retenue limitée free) | Haute | `clip` + `clips` → prive |
 | Quicklinks | Raccourcis URL / chemins | Moyenne | Plus tard |
 | Calculator | Calcul dans la palette | Basse | Plus tard |
-| Snippets | Expansion de texte | Moyenne | Phase `solo-snip` |
+| Snippets | Expansion de texte | Moyenne | Plus tard |
+| Capture annotée | Zone / écran + dessin → presse-papiers | Haute | `solo-snip` **v0** |
 | Emoji Picker | Insertion emoji | Basse | Plus tard |
 | Window Management | Snap / resize fenêtres | Moyenne | Phase `solo-win` |
 | Floating Notes | Notes flottantes | Moyenne | Notes → `Solo/prive/savoir` |
@@ -57,7 +58,8 @@ IA = déjà Cursor. Store d'extensions = skills Rust, pas un clone.
 |---|---|---|---|
 | 1 | `solo-launch` | apps, search, clip, doctor | **v0 vivant** |
 | 2 | historique clips riche | texte + images → prive | Suite |
-| 3 | `solo-snip` | snippets | Ensuite |
+| 3 | `solo-ptt` | Control gauche maintenu, 150 ms | **v0 vivant** |
+| 3b | `solo-snip` | capture annotée (bouton flottant) | v0 local |
 | 4 | `solo-win` | fenêtres | Ensuite |
 | 5 | hotkey palette | UI légère | Ensuite |
 | 6 | sync NAS chiffré | Pro sync | Après reset machine |

@@ -8,6 +8,7 @@
 //!   clip              sauve le presse-papiers → prive/savoir/clips
 //!   clips             liste les clips récents
 //!   doctor            vérifie le second cerveau
+//!   snip              lance solo-snip (bouton capture)
 
 use std::env;
 use std::fs;
@@ -210,7 +211,58 @@ fn doctor() -> io::Result<()> {
     }
     let n_apps = collect_apps().map(|a| a.len()).unwrap_or(0);
     println!("apps visibles: {n_apps}");
+    for name in ["solo-launch", "solo-ptt", "solo-snip"] {
+        match find_solo_bin(name) {
+            Some(p) => println!("OK bin {name} {}", p.display()),
+            None => println!("-- bin {name}"),
+        }
+    }
     Ok(())
+}
+
+fn find_solo_bin(name: &str) -> Option<PathBuf> {
+    let mut cands = Vec::new();
+    if let Ok(exe) = env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            cands.push(dir.join(name));
+            cands.push(dir.join(format!("../../{name}/target/release/{name}")));
+        }
+    }
+    cands.push(home().join("Solo/os/bin").join(name));
+    cands.push(home().join(format!("Solo/os/rust/{name}/target/release/{name}")));
+    let app = match name {
+        "solo-ptt" => Some("SoloPtt.app"),
+        "solo-snip" => Some("SoloSnip.app"),
+        _ => None,
+    };
+    if let Some(app) = app {
+        cands.push(
+            home()
+                .join("Applications")
+                .join(app)
+                .join("Contents/MacOS")
+                .join(name),
+        );
+    }
+    cands.into_iter().find(|p| p.is_file())
+}
+
+fn spawn_solo(name: &str) {
+    match find_solo_bin(name) {
+        Some(path) => match Command::new(&path).spawn() {
+            Ok(_) => println!("{name} · {}", path.display()),
+            Err(e) => {
+                eprintln!("{name}: {e} ({})", path.display());
+                exit(1);
+            }
+        },
+        None => {
+            eprintln!(
+                "{name} introuvable. Compiler : cargo build --release --manifest-path ~/Solo/os/rust/{name}/Cargo.toml puis copier vers ~/Solo/os/bin/{name}"
+            );
+            exit(1);
+        }
+    }
 }
 
 fn usage() {
@@ -223,7 +275,9 @@ fn usage() {
            solo-launch search <mot>      fichiers sous ~/Solo\n\
            solo-launch clip              sauve le presse-papiers\n\
            solo-launch clips             historique local (prive)\n\
-           solo-launch doctor            vérifie le second cerveau\n"
+           solo-launch doctor            vérifie le second cerveau\n\
+           solo-launch snip              bouton capture annotée\n\
+           solo-launch ptt               push-to-talk micro\n"
     );
 }
 
@@ -272,6 +326,8 @@ fn main() {
                 exit(1);
             }
         }
+        Some("snip") => spawn_solo("solo-snip"),
+        Some("ptt") => spawn_solo("solo-ptt"),
         _ => {
             usage();
             exit(2);

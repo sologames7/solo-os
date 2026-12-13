@@ -1,0 +1,25 @@
+[package]
+name = "solo-ptt"
+version = "0.1.0"
+edition = "2021"
+description = "Push-to-talk local : Control gauche maintenu, micro coupé au repos"
+
+[dependencies]
+ctrlc = "3"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = [
+    "NSApplication",
+    "NSImage",
+    "NSMenu",
+    "NSMenuItem",
+    "NSStatusBar",
+    "NSStatusItem",
+    "NSRunningApplication",
+    "NSButton",
+    "NSStatusBarButton",
+    "NSControl",
+    "NSView",
+] }
+objc2-foundation = { version = "0.3", features = ["NSString"] }
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
