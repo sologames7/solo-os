@@ -1,0 +1,23 @@
+Ce qui manque encore (carte blanche en cours)
+
+FAIT récemment
+- Solo prive/public/os
+- tri.py, n8n local, couches
+- solo-launch Rust v0
+- Opera = seul navigateur post-reset
+- digest Claude 7j (prive)
+- dossiers sas/attente + public/publable
+
+MANQUE (toi + machine)
+1. Voice Chat Cursor — clic forme d'onde (voir mode-parole)
+2. TIN / numéro fiscal — toi sur impots.gouv → XTB
+3. Compte XTB + transfert BingX — toi (KYC)
+4. Auth Vercel MCP — cliquer Team permissions 40
+5. Canal unique n8n aiguillage complet — à coder
+6. Atelier images OpenAI/Anthropic automatisé — plus tard
+7. Meta pro — compte à créer toi
+8. NAS — après 1 mois stable
+9. Copie offline sparsebundle hors Mac — avant reset
+10. Reset Mac — seulement après ton oui
+
+Règle : privé jamais publié sans sas.
