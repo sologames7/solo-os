@@ -13,4 +13,6 @@ L'image est aussi un JPEG léger qui s'ouvre sans clic. Le fichier `.excalidraw`
 
 La boussole de toutes les actions : accumuler du bitcoin. Les montants affichés sont des équivalents bitcoin, jamais un solde bancaire.
 
+Toutes les solutions qu'on code sont en Rust. Pas d'exception sans décision explicite de Souleman.
+
 Aucune donnée privée ne part dans un dépôt public : pas de photos personnelles, pas de documents sensibles, pas de chemins personnels, pas d'identifiants.

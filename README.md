@@ -6,6 +6,10 @@ Interface locale. Le dépôt public ne contient que l'architecture, les configur
 
 Accumuler du bitcoin. L'interface affiche un équivalent bitcoin à partir du cours public. Elle ne lit aucun compte bancaire.
 
+## Langage
+
+Tout ce qu'on code pour Solo : **Rust**. Pas d'exception sans décision explicite.
+
 ## Couches
 
 1. Souleman
