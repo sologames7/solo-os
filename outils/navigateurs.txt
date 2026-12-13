@@ -1,0 +1,4 @@
+# Post-reset : un seul navigateur
+defaut=Opera
+autorises=Opera
+interdits=Google Chrome,Firefox,Safari,Arc,Brave,Edge
