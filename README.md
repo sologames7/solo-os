@@ -24,6 +24,17 @@ Accumuler du bitcoin. L'interface affiche un équivalent bitcoin à partir du co
 - `n8n/demarrer.sh` lance n8n en local sur le port 3122. Les workflows n'écrivent que dans `images/`, qui n'est pas publié.
 - `n8n/kardashev-images.json` est le workflow des dix images de l'échelle de Kardashev. La clé OpenAI se pose dans n8n, jamais dans le dépôt.
 
+## Second cerveau — privé / public
+
+Boussole : maximiser les euros pour stacker du bitcoin. Société d'artistes = créer de la confiance, puis vendre l'art.
+
+- **Privé** (machine seulement) : santé, corps, maison, admin, factures, photos, relations, notes brutes.
+- **Public** (business et relationnel) : `art/`, `confiance/`, `business/`, `outils/`.
+- **MTF** (`thegoldmine`) : pilotage de l'activité.
+- **solo-os** (ce dépôt) : architecture, configs, code. Jamais de données privées.
+
+Script local `tri-cerveau.sh` : classe un fichier vers privé ou public, avec un nom court.
+
 ## Confidentialité
 
 Photos, documents sensibles, chemins personnels et identifiants restent sur la machine. Ils ne sont pas dans ce dépôt.
