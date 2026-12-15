@@ -4,3 +4,5 @@
 key = "left_control"
 hold_ms = 150
 beep = true
+# Pause Spotify/Musique pendant le PTT ; reprend seulement si ça jouait.
+pause_music = true
