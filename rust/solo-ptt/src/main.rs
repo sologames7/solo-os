@@ -6,6 +6,7 @@ use std::process::exit;
 use std::time::{Duration, Instant};
 
 use solo_ptt::engine::{Action, Engine, KeyKind, MicMode};
+use solo_ptt::music::MusicDucker;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use serde::Deserialize;
@@ -18,6 +19,8 @@ struct FileCfg {
     hold_ms: Option<u64>,
     beep: Option<bool>,
     talk_volume: Option<u8>,
+    /// Coupure Spotify/Musique pendant le PTT (défaut true).
+    pause_music: Option<bool>,
 }
 
 struct Cfg {
@@ -25,6 +28,7 @@ struct Cfg {
     hold_ms: u64,
     beep: bool,
     talk_volume: Option<u8>,
+    pause_music: bool,
     mode: MicMode,
 }
 
@@ -70,6 +74,7 @@ fn load_cfg(args: &[String]) -> Cfg {
         hold_ms,
         beep: beep_on,
         talk_volume: file.talk_volume,
+        pause_music: file.pause_music.unwrap_or(true),
         mode,
     }
 }
@@ -83,11 +88,55 @@ fn usage() {
          solo-ptt --hold-ms 150\n\
          solo-ptt --public | --private\n\
          solo-ptt test\n\
+         solo-ptt test-music   détection process + logique (sans AppleEvents)\n\
          Raccourci mode : Cmd+Shift+M (laisse Control gauche au PTT)\n\
          \n\
          Config : ~/Solo/os/solo-ptt.toml  (key = \"left_control\" | \"fn\")\n\
+         pause_music = true|false  (coupure Spotify/Musique au PTT)\n\
          MacBook Pro M2 : fn/globe en bas à gauche, Control juste à droite."
     );
+}
+
+fn run_test_music() -> i32 {
+    let running = solo_ptt::music::running_players_pgrep();
+    println!("process_detectes={running:?}");
+    let states = [
+        (
+            solo_ptt::music::Player::Spotify,
+            solo_ptt::music::PlayerState::Playing,
+        ),
+        (
+            solo_ptt::music::Player::Music,
+            solo_ptt::music::PlayerState::PausedOrStopped,
+        ),
+    ];
+    let pause = solo_ptt::music::decide_pause(&states);
+    let resume = solo_ptt::music::decide_resume(&pause);
+    println!("decide_pause_playing_spotify={pause:?}");
+    println!("decide_resume={resume:?}");
+    let none = solo_ptt::music::decide_pause(&[(
+        solo_ptt::music::Player::Spotify,
+        solo_ptt::music::PlayerState::PausedOrStopped,
+    )]);
+    println!("decide_pause_already_paused={none:?}");
+    if pause != vec![solo_ptt::music::Player::Spotify] || !none.is_empty() {
+        eprintln!("FAIL logique musique");
+        return 1;
+    }
+    let sample_err = "Not authorized to send Apple events to Spotify. (-1743)";
+    println!(
+        "automation_error_detect={}",
+        solo_ptt::music::is_automation_error(sample_err)
+    );
+    println!(
+        "note=AppleScript Spotify/Musique non appelé ici (évite dialogue Automatisation).\n\
+         Blocage typique si la coupure ne marche pas : Automatisation SoloPtt → Spotify absente (−1744/−1743).\n\
+         App SoloPtt actuelle : non signée — après rebuild, codesign ad-hoc puis re-cocher Automatisation.\n\
+         {}",
+        solo_ptt::music::automation_help()
+    );
+    println!("OK");
+    0
 }
 
 fn run_test() -> i32 {
@@ -176,6 +225,7 @@ fn run_test_hold() -> i32 {
         key: KeyKind::LeftControl,
         guard,
         beep: false,
+        music: MusicDucker::new(false),
     });
     if let Err(e) = install_tap() {
         eprintln!("{e}");
@@ -219,12 +269,14 @@ fn run_app(cfg: Cfg) -> Result<(), String> {
         let _ = guard.talk();
     }
     println!(
-        "solo-ptt · {} · {} · délai {} ms · volume d'origine {}",
+        "solo-ptt · {} · {} · délai {} ms · volume d'origine {} · pause_music={}",
         cfg.mode.label(),
         cfg.key.label(),
         cfg.hold_ms,
-        guard.original()
+        guard.original(),
+        cfg.pause_music
     );
+    solo_ptt::music::warn_startup(cfg.pause_music);
 
     indicator::install(mtm);
     indicator::show_state(cfg.mode, cfg.mode == MicMode::Private);
@@ -234,6 +286,7 @@ fn run_app(cfg: Cfg) -> Result<(), String> {
         key: cfg.key,
         guard,
         beep: cfg.beep,
+        music: MusicDucker::new(cfg.pause_music),
     });
 
     install_tap()?;
@@ -261,6 +314,7 @@ fn main() {
     match args.first().map(|s| s.as_str()) {
         Some("test") => exit(run_test()),
         Some("test-hold") => exit(run_test_hold()),
+        Some("test-music") => exit(run_test_music()),
         _ => {}
     }
     let cfg = load_cfg(&args);

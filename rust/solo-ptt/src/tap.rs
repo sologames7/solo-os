@@ -5,6 +5,7 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 use solo_ptt::engine::{Action, Engine, KeyKind, MicMode};
+use solo_ptt::music::MusicDucker;
 use crate::indicator;
 use crate::volume::{beep, beep_mode, save_mode, VolumeGuard};
 
@@ -113,6 +114,7 @@ pub struct App {
     pub key: KeyKind,
     pub guard: VolumeGuard,
     pub beep: bool,
+    pub music: MusicDucker,
 }
 
 pub static APP: Mutex<Option<App>> = Mutex::new(None);
@@ -142,10 +144,15 @@ fn ptt_edge(key: KeyKind, keycode: u16, flags: u64) -> Option<bool> {
 }
 
 fn apply_locked(app: &mut App, action: Action) {
+    // Musique seulement en Public (PTT), pas au bascule Privé/Public.
+    let duck = app.engine.mode() == MicMode::Public;
     match action {
         Action::Talk => {
+            if duck {
+                app.music.on_talk();
+            }
             let _ = app.guard.talk();
-            if app.beep && app.engine.mode() == MicMode::Public {
+            if app.beep && duck {
                 beep(true);
             }
             indicator::show_state(app.engine.mode(), app.engine.talking());
@@ -153,7 +160,10 @@ fn apply_locked(app: &mut App, action: Action) {
         }
         Action::Mute => {
             let _ = app.guard.mute();
-            if app.beep && app.engine.mode() == MicMode::Public {
+            if duck {
+                app.music.on_mute();
+            }
+            if app.beep && duck {
                 beep(false);
             }
             indicator::show_state(app.engine.mode(), app.engine.talking());
