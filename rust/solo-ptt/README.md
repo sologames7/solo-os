@@ -31,7 +31,17 @@ Opera / navigateur : non couverts (pas d'API propre sans focus ni toucher aux on
 
 1. **Surveillance de l'entrée** — obligatoire (écoute `flagsChanged`). SoloPtt.app, ou Terminal si CLI.
 2. **Accessibilité** — seulement si le tap est encore refusé après (1).
-3. **Automatisation** — SoloPtt → **Spotify** (et **Musique** si utilisée), pour la coupure PTT. Une fois, dans Réglages Système > Confidentialité et sécurité > Automatisation.
+3. **Automatisation** — SoloPtt → **Spotify** (et **Musique** si utilisée), pour la coupure PTT. Une fois, dans Réglages Système > Confidentialité et sécurité > Automatisation. Sans ça, le PTT micro marche mais Spotify ne coupe pas (erreur −1743 / −1744).
+
+### Signature et TCC
+
+`SoloPtt.app` est souvent **non signée**. Après chaque copie du binaire :
+
+```bash
+codesign --force --deep -s - ~/Applications/SoloPtt.app
+```
+
+Puis relancer SoloPtt. Si la coupure Spotify disparaît après un rebuild : re-cocher Automatisation (macOS oublie parfois l’entrée TCC quand le binaire change).
 
 Pas besoin de Micro : on règle le volume d'entrée système.
 

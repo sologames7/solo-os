@@ -62,21 +62,54 @@ fn osascript(source: &str) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
+/// Erreur osascript = Automatisation refusée / absente (−1743 / dialogue).
+pub fn is_automation_error(err: &str) -> bool {
+    let e = err.to_ascii_lowercase();
+    e.contains("not authorized")
+        || e.contains("not allowed")
+        || e.contains("n’est pas autorisé")
+        || e.contains("n'est pas autorisé")
+        || e.contains("-1743")
+        || e.contains("erraeeventnotpermitted")
+        || e.contains("eventnotpermitted")
+        || e.contains("apple event")
+        || e.contains("automatisation")
+}
+
+pub fn automation_help() -> &'static str {
+    "Automatisation manquante : Réglages Système → Confidentialité et sécurité → Automatisation \
+     → SoloPtt (paris.hustler.soloptt) → Spotify (coché). Puis quitter et relancer SoloPtt. \
+     App non signée : après chaque rebuild, `codesign --force --deep -s - ~/Applications/SoloPtt.app` \
+     puis re-cocher Automatisation si macOS l’a oublié."
+}
+
+fn process_running(player: Player) -> bool {
+    let name = match player {
+        Player::Spotify => "Spotify",
+        Player::Music => "Music",
+    };
+    Command::new("/usr/bin/pgrep")
+        .args(["-xq", name])
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+}
+
 /// État lecteur sans activer l'app. Échoue si Automatisation non accordée.
 pub fn player_state(player: Player) -> PlayerState {
+    // Évite un AppleEvent (et un dialogue TCC) si le process n'est pas là.
+    if !process_running(player) {
+        return PlayerState::PausedOrStopped;
+    }
     let name = player.apple_name();
     let script = format!(
-        r#"if application "{name}" is running then
-  tell application "{name}"
-    try
-      return (player state as string)
-    on error
-      return "unavailable"
-    end try
-  end tell
-else
-  return "not_running"
-end if"#
+        r#"tell application "{name}"
+  try
+    return (player state as string)
+  on error
+    return "unavailable"
+  end try
+end tell"#
     );
     match osascript(&script) {
         Ok(s) => match s.to_ascii_lowercase().as_str() {
@@ -84,28 +117,54 @@ end if"#
             "paused" | "stopped" | "not_running" => PlayerState::PausedOrStopped,
             _ => PlayerState::Unavailable,
         },
-        Err(_) => PlayerState::Unavailable,
+        Err(e) => {
+            if is_automation_error(&e) {
+                eprintln!("solo-ptt · {} bloqué : {e}", player.as_str());
+                eprintln!("solo-ptt · {}", automation_help());
+            } else {
+                eprintln!("solo-ptt · {} état illisible : {e}", player.as_str());
+            }
+            PlayerState::Unavailable
+        }
     }
 }
 
 pub fn pause_player(player: Player) -> Result<(), String> {
+    if !process_running(player) {
+        return Ok(());
+    }
     let name = player.apple_name();
-    let script = format!(
-        r#"if application "{name}" is running then
-  tell application "{name}" to pause
-end if"#
-    );
+    let script = format!(r#"tell application "{name}" to pause"#);
     osascript(&script).map(|_| ())
 }
 
 pub fn play_player(player: Player) -> Result<(), String> {
+    if !process_running(player) {
+        return Ok(());
+    }
     let name = player.apple_name();
-    let script = format!(
-        r#"if application "{name}" is running then
-  tell application "{name}" to play
-end if"#
-    );
+    let script = format!(r#"tell application "{name}" to play"#);
     osascript(&script).map(|_| ())
+}
+
+/// Avertissement au démarrage (pgrep seulement — pas d’AppleEvent, pas de dialogue).
+pub fn warn_startup(enabled: bool) {
+    if !enabled {
+        return;
+    }
+    let running = [Player::Spotify, Player::Music]
+        .into_iter()
+        .filter(|p| process_running(*p))
+        .map(|p| p.as_str())
+        .collect::<Vec<_>>();
+    if running.is_empty() {
+        eprintln!("solo-ptt · pause_music=on · aucun Spotify/Musique détecté pour l’instant");
+        return;
+    }
+    eprintln!(
+        "solo-ptt · pause_music=on · process détectés : {} — la 1ʳᵉ coupure PTT exige Automatisation SoloPtt → Spotify (voir README)",
+        running.join(", ")
+    );
 }
 
 fn probe_all() -> Vec<(Player, PlayerState)> {
@@ -141,6 +200,26 @@ impl MusicDucker {
         }
         let states = probe_all();
         let to_pause = decide_pause(&states);
+        if to_pause.is_empty() {
+            // Process présent mais état illisible → presque toujours Automatisation.
+            let blocked: Vec<_> = [Player::Spotify, Player::Music]
+                .into_iter()
+                .filter(|p| process_running(*p))
+                .filter(|p| {
+                    states
+                        .iter()
+                        .any(|(q, s)| q == p && *s == PlayerState::Unavailable)
+                })
+                .map(|p| p.as_str())
+                .collect();
+            if !blocked.is_empty() {
+                eprintln!(
+                    "solo-ptt · musique : {} tourne mais état illisible — pas de pause.",
+                    blocked.join(", ")
+                );
+                eprintln!("solo-ptt · {}", automation_help());
+            }
+        }
         {
             let mut g = self.resume.lock().unwrap();
             *g = to_pause.clone();
@@ -148,6 +227,9 @@ impl MusicDucker {
         for p in to_pause {
             if let Err(e) = pause_player(p) {
                 eprintln!("solo-ptt · musique pause {} : {e}", p.as_str());
+                if is_automation_error(&e) {
+                    eprintln!("solo-ptt · {}", automation_help());
+                }
             } else {
                 eprintln!("solo-ptt · musique en pause ({})", p.as_str());
             }
@@ -247,5 +329,14 @@ mod tests {
             decide_pause(&states),
             vec![Player::Spotify, Player::Music]
         );
+    }
+
+    #[test]
+    fn detects_automation_errors() {
+        assert!(is_automation_error(
+            "Not authorized to send Apple events to Spotify. (-1743)"
+        ));
+        assert!(is_automation_error("errAEEventNotPermitted"));
+        assert!(!is_automation_error("connection refused"));
     }
 }

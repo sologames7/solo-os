@@ -123,10 +123,17 @@ fn run_test_music() -> i32 {
         eprintln!("FAIL logique musique");
         return 1;
     }
+    let sample_err = "Not authorized to send Apple events to Spotify. (-1743)";
+    println!(
+        "automation_error_detect={}",
+        solo_ptt::music::is_automation_error(sample_err)
+    );
     println!(
         "note=AppleScript Spotify/Musique non appelé ici (évite dialogue Automatisation).\n\
-         Permission requise pour le PTT réel : Automatisation · SoloPtt (paris.hustler.soloptt) → Spotify (et Musique si utilisée).\n\
-         Réglages Système > Confidentialité et sécurité > Automatisation."
+         Blocage typique si la coupure ne marche pas : Automatisation SoloPtt → Spotify absente (−1744/−1743).\n\
+         App SoloPtt actuelle : non signée — après rebuild, codesign ad-hoc puis re-cocher Automatisation.\n\
+         {}",
+        solo_ptt::music::automation_help()
     );
     println!("OK");
     0
@@ -269,6 +276,7 @@ fn run_app(cfg: Cfg) -> Result<(), String> {
         guard.original(),
         cfg.pause_music
     );
+    solo_ptt::music::warn_startup(cfg.pause_music);
 
     indicator::install(mtm);
     indicator::show_state(cfg.mode, cfg.mode == MicMode::Private);
